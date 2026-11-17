@@ -1,36 +1,67 @@
-# Affluence du métro parisien un soir de match de pluie : sources des données
+# Affluence du métro les soirs de match au Parc des Princes
 
-Période étudiée : 1er juillet 2025 → 30 juin 2026.
+**Question :** un soir de match au Parc des Princes, la pluie modifie-t-elle l'affluence dans les stations voisines ?
 
-## Validations journalières (IDFM)
+Période : 01/07/2025 – 30/06/2026. Stations : Porte de Saint-Cloud, Porte d'Auteuil, Exelmans, Michel-Ange–Auteuil, Boulogne Jean-Jaurès.
 
-| Fichier | Période | Source |
+## Arborescence
+
+```
+projet/
+├── data/
+│   ├── raw/          données brutes (non versionnées, reconstruites par script)
+│   └── processed/    jeu de données final, une ligne par jour
+├── src/
+│   ├── telecharger_donnees.py   téléchargement des sources dans data/raw/
+│   └── nettoyage.py             construction du jeu de données final
+├── notebooks/
+│   └── 01_traitement_donnees.ipynb   démarche détaillée, graphiques et interprétations
+├── docs/
+│   └── AVANT_APRES.md           travail initial, problèmes identifiés et corrections
+├── requirements.txt
+└── .gitignore
+```
+
+## Exécution
+
+```bash
+pip install -r requirements.txt
+python src/telecharger_donnees.py   # data/raw/
+python src/nettoyage.py             # data/processed/dataset_affluence_parc_journalier.csv
+```
+
+Les fichiers `matchs_paris_2025_2026.csv` et `evenements_2025.csv` sont saisis à la main et doivent être présents dans `data/raw/`.
+
+## Sources
+
+| Fichier (`data/raw/`) | Contenu | Source |
 |---|---|---|
-| `1er-trimestre-validations-reseau-ferre-nombre-validations-par-jour.csv` | 01/01 → 31/03/2026 | [data.gouv.fr](https://www.data.gouv.fr/datasets/search?q=validation+2025+1+trimestre) |
-| `2eme-trimestre-validations-reseau-ferre-nombre-validations-par-jour-2eme-trimestre.csv` | 01/04 → 30/06/2026 | [IDFM Open Data](https://data.iledefrance-mobilites.fr/explore/dataset/validations-reseau-ferre-nombre-validations-par-jour-2eme-trimestre/export/) |
-| `3eme-trimestre-validations-reseau-ferre-nombre-validations-par-jour.csv` | 01/07 → 30/09/2025 | [data.gouv.fr](https://www.data.gouv.fr/datasets/search?q=validation+2025+1+trimestre) |
-| `4eme-trimestre-validations-reseau-ferre-nombre-validations-par-jour.csv` | 01/10 → 31/12/2025 | [data.gouv.fr](https://www.data.gouv.fr/datasets/search?q=validation+2025+1+trimestre) |
+| `*-nombre-validations-par-jour*.csv` | Validations quotidiennes par arrêt, 4 trimestres | IDFM Open Data |
+| `validations-reseau-ferre-profils-horaires-*.csv` | Part horaire des validations par type de jour | IDFM Open Data |
+| `meteo_parc_des_princes_2025-07_2026-06.csv` | Météo horaire au stade (48.84, 2.25) | Open-Meteo (archive) |
+| `fr-en-calendrier-scolaire.csv` | Vacances scolaires (zone C retenue) | data.education.gouv.fr |
+| `jours_feries_metropole.csv` | Jours fériés | calendrier.api.gouv.fr |
+| `matchs_paris_2025_2026.csv` | Matchs à domicile du PSG | psg.fr (saisie manuelle) |
+| `evenements_2025.csv` | Événements concurrents (Jean-Bouin, Roland-Garros...) | saisie manuelle |
 
-## Profils horaires par jour type (IDFM)
+## Jeu de données final
 
-Part des validations par tranche horaire et par type de jour, pour chaque arrêt.
+`data/processed/dataset_affluence_parc_journalier.csv` : 365 lignes, 16 colonnes.
 
-| Fichier | Source |
+| Colonne | Description |
 |---|---|
-| `validations-reseau-ferre-profils-horaires-par-jour-type-1er-trimestre.csv` | [IDFM Open Data](https://data.iledefrance-mobilites.fr/explore/dataset/validations-reseau-ferre-profils-horaires-par-jour-type-1er-trimestre/export/) |
-| `validations-reseau-ferre-profils-horaires-par-jour-type-2eme-trimestre.csv` | [IDFM Open Data](https://data.iledefrance-mobilites.fr/explore/dataset/validations-reseau-ferre-profils-horaires-par-jour-type-2eme-trimestre/export/) |
-| `validations-reseau-ferre-profils-horaires-par-jour-type-3eme-trimestre.csv` | [IDFM Open Data](https://data.iledefrance-mobilites.fr/explore/dataset/validations-reseau-ferre-profils-horaires-par-jour-type-3eme-trimestre/export/) |
-| `4eme-trimestre-validations-reseau-ferre-profils-horaires-par-jour-type-4eme-trimestre.csv` | [IDFM Open Data](https://data.iledefrance-mobilites.fr/explore/dataset/validations-reseau-ferre-profils-horaires-par-jour-type-4eme-trimestre/export/) |
+| `validations` | Validations journalières cumulées des 5 stations |
+| `ratio` | Validations / médiane des jours comparables sans événement (1,30 = +30 %) |
+| `validations_soir_estimees` | Estimation 19h–0h via les profils horaires |
+| `jour_semaine`, `mois`, `ferie`, `vacances`, `cat_jour` | Calendrier |
+| `pluie_jour_mm`, `pluie_soir_mm`, `temp_soir`, `soir_pluvieux` | Météo (soir = 17h–23h, pluvieux si ≥ 1 mm) |
+| `match_parc`, `ligue_champions`, `heure` | Match au Parc des Princes (`heure` = 0 hors match) |
+| `autre_evenement_proche` | Événement concurrent desservi par les mêmes stations |
 
-Colonnes : `CODE_STIF_TRNS`, `CODE_STIF_RES`, `CODE_STIF_ARRET`, `ID_ZDC`, `LIBELLE_ARRET`, `CAT_JOUR`, `TRNC_HORR_60`, `Pourcentage_validations`.
-Ces fichiers n'ont pas de colonne de date : l'année de chaque trimestre est à confirmer sur la page de téléchargement.
+Pour la modélisation, `validations` et `validations_soir_estimees` ne doivent pas servir de variables explicatives lorsque la cible est `ratio` : elles sont calculées à partir d'elle (fuite de données).
 
-## Autres données
+## Résultats principaux
 
-| Fichier | Contenu | Source |
-|---|---|---|
-| `open-meteo-48.89N2.29E36m.csv` | Météo horaire (température, précipitations, code météo), 2025 uniquement | [Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api) |
-| `fr-en-calendrier-scolaire.csv` | Vacances scolaires | [data.gouv.fr](https://www.data.gouv.fr/datasets/le-calendrier-scolaire) |
-| `jours_feries_metropole.csv` | Jours fériés en métropole | [data.gouv.fr](https://www.data.gouv.fr/dataservices/jours-feries) |
-| `matchs_paris_2025_2026.csv` | 27 matchs du PSG à Paris | [psg.fr](https://www.psg.fr/en/mens-football/fixtures/season/2025-26) |
-
+- Effet match : ratio médian 1,32 (+32 %).
+- Effet pluie les soirs de match : -7 points, non significatif (4 matchs pluvieux, p = 0,13).
+- Prochaine étape : élargir l'échantillon (saisons précédentes, autres stades), puis régression avec interaction pluie × match.

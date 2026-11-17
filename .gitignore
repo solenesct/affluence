@@ -1,0 +1,7 @@
+data/raw/*
+!data/raw/matchs_paris_2025_2026.csv
+!data/raw/evenements_2025.csv
+data/processed/
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
