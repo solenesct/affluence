@@ -19,13 +19,19 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+# Chemins calculés depuis l'emplacement du script : indépendants du dossier de lancement.
 RACINE = Path(__file__).resolve().parents[1]
 DOSSIER = RACINE / "data" / "raw"
+
 DEBUT, FIN = "2025-07-01", "2026-06-30"
-PARC_DES_PRINCES = (48.84, 2.25)
+PARC_DES_PRINCES = (48.84, 2.25)   # latitude, longitude du stade (point de mesure météo)
+
+# API du portail Open Data d'Île-de-France Mobilités
 PORTAIL = "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets"
 TRIMESTRES = ["1er", "2eme", "3eme", "4eme"]
 
+# Noms de fichiers fixes : nettoyage.py les retrouve par motif ("*nombre-validations-par-jour*").
+# Un nom ne doit jamais commencer par "-" (interprété comme une option en terminal).
 NOMS_VALIDATIONS = {
     "1er": "1er-trimestre-validations-reseau-ferre-nombre-validations-par-jour.csv",
     "2eme": "2eme-trimestre-validations-reseau-ferre-nombre-validations-par-jour-2eme-trimestre.csv",
@@ -35,14 +41,16 @@ NOMS_VALIDATIONS = {
 NOM_PROFIL = "validations-reseau-ferre-profils-horaires-par-jour-type-{t}-trimestre.csv"
 NOM_METEO = "meteo_parc_des_princes_2025-07_2026-06.csv"
 
+# Liste des fichiers non obtenus : le script s'arrête en erreur à la fin s'il n'est pas vide,
+# plutôt que de laisser croire que tout s'est bien passé.
 echecs = []
 
 
 def telecharger(url, destination):
     """Télécharge une URL dans un fichier. Renvoie True en cas de succès."""
     try:
-        r = requests.get(url, timeout=600)
-        r.raise_for_status()
+        r = requests.get(url, timeout=600)   # délai long : certains fichiers IDFM dépassent 30 Mo
+        r.raise_for_status()                 # lève une erreur si le serveur répond 404, 500...
     except requests.RequestException as erreur:
         print(f"   échec : {erreur}")
         echecs.append(destination.name)
@@ -73,6 +81,8 @@ def main():
         for jeu in [base, base + "-2025", base + "-2026"]:
             if not telecharger_idfm(jeu, fichier):
                 continue
+            # Vérification du contenu : un fichier peut se télécharger sans erreur
+            # mais correspondre à une autre année.
             jours = pd.to_datetime(pd.read_csv(fichier, sep=";", encoding="utf-8-sig", usecols=["JOUR"])["JOUR"])
             print(f"   période : {jours.min().date()} -> {jours.max().date()}")
             if jours.min() >= pd.Timestamp(DEBUT) and jours.max() <= pd.Timestamp(FIN):

@@ -9,7 +9,7 @@ Période : 01/07/2025 – 30/06/2026. Stations : Porte de Saint-Cloud, Porte d'A
 ```
 projet/
 ├── data/
-│   ├── raw/          données brutes (non versionnées, reconstruites par script)
+│   ├── raw/          données brutes (versionnées, régénérables par script)
 │   └── processed/    jeu de données final, une ligne par jour
 ├── src/
 │   ├── telecharger_donnees.py   téléchargement des sources dans data/raw/
@@ -24,9 +24,11 @@ projet/
 
 ## Exécution
 
+Toutes les données (brutes et finales) sont versionnées : un `git clone` suffit pour travailler directement sur le notebook. Les scripts permettent de les régénérer si besoin.
+
 ```bash
 pip install -r requirements.txt
-python src/telecharger_donnees.py   # data/raw/
+python src/telecharger_donnees.py   # data/raw/ (optionnel, données déjà présentes)
 python src/nettoyage.py             # data/processed/dataset_affluence_parc_journalier.csv
 ```
 
